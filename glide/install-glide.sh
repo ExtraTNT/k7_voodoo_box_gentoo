@@ -7,13 +7,14 @@
 #   /usr/local/include/glide3/, /usr/local/include/glide2/   headers
 #   /usr/local/bin/texus2                                     texture converter
 #
-# No DRI (no Voodoo kernel driver): Glide reaches the card through iopl() and
-# /dev/mem, so a Glide program needs root, or CAP_SYS_RAWIO on its binary.
+# No DRI.  Glide reaches the card through /dev/3dfx when it exists (module
+# kernel/modules/3dfx, group video — no root needed), else through iopl() and
+# /dev/mem as root (kernel/s2466.config allows both).
 # Glide 3 drives the card directly (fullscreen, no X needed).  Glide 2 for
 # the Voodoo 3 goes through X: it needs a running X server with DGA.
-# The kernel allows both (kernel/s2466.config: X86_IOPL_IOPERM, no STRICT_DEVMEM).
 #
-# Source: https://github.com/sezero/glide (3dfx's GPL release, kept building).
+# Source: https://github.com/sezero/glide (3dfx's open-source release under the
+# 3DFX GLIDE Source Code General Public License, kept building).
 # Bump GLIDE_REV to update; nothing is rebuilt while REV + flags are unchanged.
 set -Eeuo pipefail
 

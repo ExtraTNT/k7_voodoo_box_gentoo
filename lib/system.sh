@@ -89,18 +89,50 @@ build_kernel() { # FRAGMENT...
   make -s $MAKEOPTS bzImage modules
   make -s modules_install
   ver=$(make -s kernelrelease)
+  build_kernel_modules "$(dirname "$1")/modules" "$ver"
   cp arch/x86/boot/bzImage "/boot/vmlinuz-$ver"
   cp System.map "/boot/System.map-$ver"
   cp .config "/boot/config-$ver"
   cd / || true
   mkdir -p /var/lib/autoinstall
-  fragments_hash "$merged" > /var/lib/autoinstall/kernel-fragment.sha256
+  fragments_hash "$@" > /var/lib/autoinstall/kernel-fragment.sha256
   rm -f "$merged"
   log "kernel $ver installed"
 }
 
-# The kernel's identity: sha256 of its merged fragments.
-fragments_hash() { cat "$@" | sha256sum | cut -d' ' -f1; }
+# Out-of-tree modules in kernel/modules/<name>/ (a Kbuild + sources), built
+# against the kernel just compiled and installed next to its own modules.
+# Built in a copy, so the repo stays clean.
+build_kernel_modules() { # DIR VERSION
+  local d tmp
+  [[ -d $1 ]] || return 0
+  for d in "$1"/*/; do
+    [[ -f $d/Kbuild ]] || continue
+    log "kernel module: $(basename "$d")"
+    tmp=$(mktemp -d)
+    cp -r "$d." "$tmp/"
+    # shellcheck disable=SC2086
+    make -s -C /usr/src/linux M="$tmp" $MAKEOPTS modules
+    make -s -C /usr/src/linux M="$tmp" modules_install    # -> modules/VER/updates/
+    rm -rf "$tmp"
+  done
+  depmod -a "$2"
+}
+
+# The kernel's identity: sha256 of its merged fragments plus the sources of
+# kernel/modules/ (next to the first fragment) — a changed module is a new
+# kernel build, just like a changed fragment.
+fragments_hash() { # FRAGMENT...
+  local mods
+  mods=$(dirname "$1")/modules
+  {
+    cat "$@"
+    if [[ -d $mods ]]; then
+      find "$mods" -type f \( -name '*.[ch]' -o -name Kbuild \) -print0 \
+        | LC_ALL=C sort -z | xargs -0r cat
+    fi
+  } | sha256sum | cut -d' ' -f1
+}
 
 kernel_fragment_changed() { # FRAGMENT...
   local old=/var/lib/autoinstall/kernel-fragment.sha256

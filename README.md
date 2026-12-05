@@ -250,8 +250,18 @@ pinned revision, `-march=athlon-mp`, 3DNow!) into `/usr/local`:
 | Glide 2 | `libglide.so.2` (+ `libglide2x.so`), headers `/usr/local/include/glide2` — on a Voodoo 3 it goes through X (DGA), so X must run |
 | Tools | `texus2` (texture converter) |
 
-Glide needs root (`iopl()`, `/dev/mem`): start games with **`glide-run GAME`**,
-which runs it via `doas` and passes the X display along. Own code:
+**`/dev/3dfx`** (`kernel/modules/3dfx`, a small new implementation of the old
+Device3Dfx interface): udev loads it through the Voodoo's PCI ids — with the
+Radeon in the slot it is never loaded — and gives it to the `video` group.
+Glide then uses it for all hardware access, so games run **without root**.
+It only maps the card's own memory, only allows its I/O ports + the few VGA
+ports Glide needs, and never lets the card master the bus. Being in `video`
+still means direct control of the Voodoo. The module is built with the
+kernel (`build_kernel`), and its sources are part of the kernel's identity.
+
+Start games with **`glide-run GAME`**: as you when `/dev/3dfx` is usable,
+otherwise (or with `GLIDE_ROOT=1`, e.g. a Glide 2 game whose X DGA setup wants
+root) via `doas` with the X display passed along. Own code:
 `cc -I/usr/local/include/glide3 … -lglide3`. To update Glide, bump
 `GLIDE_REV` in `glide/install-glide.sh`; `up` rebuilds it (only then).
 

@@ -1,0 +1,4 @@
+# /dev/3dfx (kernel/modules/3dfx): Glide without root, for the video group.
+# The module itself is loaded by udev through its PCI ids, i.e. only when a
+# Voodoo is in the box; with the Radeon in the AGP slot nothing happens.
+KERNEL=="3dfx", SUBSYSTEM=="misc", GROUP="video", MODE="0660"
