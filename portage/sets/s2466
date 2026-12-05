@@ -31,6 +31,12 @@ www-client/netsurf
 www-client/dillo
 www-client/w3m
 
+# Glide (glide/install-glide.sh builds it from source; its triangle code is nasm).
+# Glide 2 on a Voodoo 3 works through X: DGA + VidMode
+dev-lang/nasm
+x11-libs/libXxf86dga
+x11-libs/libXxf86vm
+
 # wallpaper
 media-gfx/feh
 

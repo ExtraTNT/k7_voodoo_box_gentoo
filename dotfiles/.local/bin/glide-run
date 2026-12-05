@@ -1,0 +1,14 @@
+#!/bin/sh
+# glide-run PROGRAM [ARGS]  — start a Glide game/program on the Voodoo 3.
+#
+# Glide reaches the card through iopl() + /dev/mem, so it runs as root (doas).
+# Glide 2 on a Voodoo 3 also talks to X (DGA): DISPLAY and the X cookie are
+# passed along, since doas drops them.  The program takes the screen over
+# fullscreen; X comes back when it exits (if not: Ctrl+Alt+F1, then Alt+F7).
+[ $# -gt 0 ] || { echo "usage: glide-run PROGRAM [ARGS]" >&2; exit 2; }
+exec doas env \
+    DISPLAY="${DISPLAY:-:0}" \
+    XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}" \
+    HOME="$HOME" \
+    LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" \
+    "$@"

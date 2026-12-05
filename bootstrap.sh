@@ -179,9 +179,15 @@ dotfiles() {
   find "$HOME_DIR" -maxdepth 1 -type l -exec chown -h "$USERNAME:" {} +
 }
 
+# ── Glide 2 + 3 for the Voodoo 3, from source (glide/install-glide.sh) ──────
+glide() {
+  OPTFLAGS="${COMMON_FLAGS/-pipe/}" bash "$REPO/glide/install-glide.sh"
+}
+
 run() { log "== $1"; "$1"; }
 run portage_world
 run kernel
 run system_config
+run glide
 run dotfiles
 log "stage 2 done. Reboot (or log out on tty1) to land in i3."

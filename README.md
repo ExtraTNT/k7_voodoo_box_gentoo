@@ -176,6 +176,7 @@ Remove it all: `wsl --unregister s2466-build`.
 | `rootfs/` | files copied to `/` (sysctl, BFQ udev rule) |
 | `dotfiles/` | symlinked into `$HOME` — edit here, it is live |
 | `art/` | `wallpaper.py`: renders the wallpaper from the Gentoo logo SVG |
+| `glide/` | `install-glide.sh`: Glide 2 + 3 for the Voodoo 3, from source |
 
 ## What is installed
 
@@ -192,6 +193,7 @@ Remove it all: `wsl --unregister s2466-build`.
 | Tools | htop, alsa-utils (`alsamixer`), acpid (power button) |
 | Font | Terminus (bitmap, X core + console) |
 | Remote | openssh, only if `SSH_AUTHORIZED_KEY` is set |
+| 3D | Glide 2 + 3 for the Voodoo 3 (`/usr/local`, see [Glide](#the-system)); `glide-run GAME` |
 | Dev (`@dev`, not installed) | cmake, ninja, gdb, strace — for the Glide engine |
 | **Not possible** | **Steam**: the Linux client is 64-bit and Valve has not supported 32-bit-only systems since 2016; the Athlon MP has no 64-bit mode. **Firefox, SeaMonkey** need Rust → SSE2, **Chromium** needs SSE3, see [Limits](#limits-of-this-cpu-no-sse2). |
 
@@ -236,9 +238,22 @@ empty `X_KEYOPTIONS` and Win works as Meta. `touch ~/.nox` to stay on the consol
 driver (Gentoo has no `tdfx` driver any more): 1280×1024, 16 bit, unaccelerated
 2D — fine for terminals. A Glide program takes the card over fullscreen; X
 redraws when it exits (or switch VTs once). With a Radeon in the AGP slot
-instead, X uses it (`/etc/X11/xorg.conf.d/20-radeon.conf`). Next: `doas emerge @dev`,
-build glide3x for `h3`, e.g. <https://github.com/Danaozhong/3dfx-Glide-API>,
-run fullscreen as root.
+instead, X uses it (`/etc/X11/xorg.conf.d/20-radeon.conf`).
+
+Glide 2 and 3 for the Voodoo 3 are built from source by `bootstrap.sh`
+(`glide/install-glide.sh`, [sezero/glide](https://github.com/sezero/glide) at a
+pinned revision, `-march=athlon-mp`, 3DNow!) into `/usr/local`:
+
+| | |
+|---|---|
+| Glide 3 | `libglide3.so.3` (+ `libglide3x.so`), headers `/usr/local/include/glide3` — drives the card directly, no X needed |
+| Glide 2 | `libglide.so.2` (+ `libglide2x.so`), headers `/usr/local/include/glide2` — on a Voodoo 3 it goes through X (DGA), so X must run |
+| Tools | `texus2` (texture converter) |
+
+Glide needs root (`iopl()`, `/dev/mem`): start games with **`glide-run GAME`**,
+which runs it via `doas` and passes the X display along. Own code:
+`cc -I/usr/local/include/glide3 … -lglide3`. To update Glide, bump
+`GLIDE_REV` in `glide/install-glide.sh`; `up` rebuilds it (only then).
 
 ## Limits of this CPU (no SSE2)
 
